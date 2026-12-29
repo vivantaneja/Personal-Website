@@ -8,8 +8,7 @@
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const tau = Math.PI * 2;
   const idleSpeed = tau / 28;
-  const normalCoast = .52; // time constant for the glide, in seconds
-  let coastTime = normalCoast;
+  const coastTime = .52; // time constant for the glide, in seconds
   const accents = [.09, .16, .84, .91];
   const hatching = [.32];
   const radius = 108;
@@ -222,7 +221,6 @@
   function interrupt() {
     turn = null;
     speed = 0;
-    coastTime = normalCoast;
     drag = null;
     lastTime = 0;
     requestDraw();
@@ -271,91 +269,52 @@
   });
 
   canvas.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0 || drag) return;
+    if (!event.isPrimary || event.button !== 0) return;
     interrupt();
-    canvas.setPointerCapture(event.pointerId);
-    drag = {
-      id: event.pointerId, bounds: canvas.getBoundingClientRect(), phase,
-      x: event.clientX, y: event.clientY, start: event.timeStamp, moved: false,
-      from: event.clientX, tip: event.clientX, last: event.timeStamp,
-      velocity: 0, peak: 0, swing: 0
-    };
+    // Touch already has implicit capture. Let the browser handle vertical pans.
+    if (event.pointerType !== 'touch') canvas.setPointerCapture(event.pointerId);
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY,
+      width: canvas.clientWidth, phase,
+      start: event.timeStamp, last: event.timeStamp, velocity: 0, moved: false };
   });
-
-  // Measure the whole sweep separately from the precise on-screen position.
-  // Lifting a finger often moves it a few pixels back towards the grid.
-  function measureSweep({ clientX: x, clientY: y, timeStamp }) {
-    const { left, right, top, bottom, width } = drag.bounds;
-    const dx = x - drag.tip;
-    const elapsed = Math.max(.1, timeStamp - drag.last);
-    const reversed = dx * (drag.tip - drag.from) < 0;
-    if (Math.abs(dx) < (reversed ? clamp(width * .04, 10, 16) : 1 + 3 * drag.swing)) return;
-    if (reversed || elapsed > 215) {
-      drag.from = drag.tip;
-      drag.velocity = drag.peak = drag.swing = 0;
-    }
-
-    // A long swipe works anywhere. A shorter one counts as it approaches
-    // the edge, so narrow phone margins don't require a perfect release.
-    const travel = Math.abs(x - drag.from) / width;
-    const edge = Math.min(dx > 0 ? right - x : x - left, bottom - y, y - top) / width;
-    const nearEdge = clamp((.18 - edge) / .12, 0, 1);
-    drag.swing = Math.max(drag.swing, clamp((travel - .24) / .16, 0, 1),
-      nearEdge * clamp((travel - .08) / .14, 0, 1));
-
-    // Filter motion before remembering its recent peak. Slowing to lift
-    // shouldn't erase the throw, but a long, slow drag stays slow.
-    const rate = tau * Math.abs(dx) * 1000 / (width * elapsed);
-    drag.velocity += (rate - drag.velocity) * (1 - Math.exp(-elapsed / 48));
-    drag.peak = Math.max(drag.velocity, drag.peak * Math.exp(-elapsed / 320));
-    drag.tip = x;
-    drag.last = timeStamp;
-  }
-
-  // Keep the grab anchored to the starting position, even past the canvas edges.
-  function trackPointer(event) {
-    const dx = event.clientX - drag.x;
-    const dy = event.clientY - drag.y;
-    if (!drag.moved && Math.hypot(dx, dy) < (event.pointerType === 'touch' ? 6 : 3)) return;
-    drag.moved = true;
-    // Inside, a grid width is exactly one revolution. Ease in extra rotation
-    // past either end, with no speed jump at the edge or drift on the way back.
-    const { left, right, width } = drag.bounds;
-    const beyond = event.clientX - clamp(event.clientX, left, right);
-    const extra = .35 * beyond * Math.abs(beyond) / (.06 * width + Math.abs(beyond));
-    phase = drag.phase + tau * (dx + extra) / width;
-    measureSweep(event);
-  }
 
   canvas.addEventListener('pointermove', event => {
     if (event.pointerId !== drag?.id) return;
-    const samples = event.getCoalescedEvents?.();
-    if (samples?.length) {
-      for (const sample of samples) trackPointer(sample);
-    } else trackPointer(event);
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (!drag.moved) {
+      const touch = event.pointerType === 'touch';
+      if (Math.hypot(dx, dy) < (touch ? 6 : 3)) return;
+      // Ignore sideways drift at the start of a scroll, before pointercancel.
+      if (touch && Math.abs(dy) >= Math.abs(dx)) return cancelDrag(event);
+    }
+    const next = drag.phase + tau * dx / drag.width;
+    const elapsed = Math.max(1, event.timeStamp - drag.last);
+    const velocity = clamp((next - phase) * 1000 / elapsed, -10, 10);
+    // Average recent movement, giving the most weight to the last 40 ms.
+    drag.velocity += (velocity - drag.velocity) * (1 - Math.exp(-elapsed / 40));
+    drag.last = event.timeStamp;
+    drag.moved = true;
+    phase = next;
     requestDraw();
   });
 
   canvas.addEventListener('pointerup', event => {
     if (event.pointerId !== drag?.id) return;
-    // A fast swipe can cover the last stretch between pointermove and lift.
-    trackPointer(event);
-    const { moved, start, last, velocity, peak, swing, tip, from } = drag;
+    const { moved, start, last, velocity } = drag;
     drag = null;
     if (!moved && event.timeStamp - start < 300) return playPause();
+    // Holding still before release should never replay a stale flick.
     if (moved && !reducedMotion) {
-      coastTime = normalCoast + .32 * swing;
-      const launch = velocity + swing * (peak - velocity);
-      const held = clamp((event.timeStamp - last - 45 - 65 * swing) / 105, 0, 1);
-      speed = Math.sign(tip - from) * Math.min(launch, 14 + 6 * swing)
-        * (1 - held) ** 2 * (1 + 2 * held);
+      const still = Math.max(0, event.timeStamp - last - 24);
+      speed = velocity * Math.exp(-still / 40);
       if (Math.abs(speed) > idleSpeed) direction = Math.sign(speed);
     }
     lastTime = event.timeStamp;
     requestDraw();
   });
 
-  // Release the drag when the browser takes over for pinch zoom.
+  // Release the drag when the browser scrolls or zooms.
   function cancelDrag(event) {
     if (event.pointerId === drag?.id) interrupt();
   }

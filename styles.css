@@ -179,7 +179,7 @@ strong { font-weight: 550; }
   width: 100%;
   height: 100%;
   cursor: grab;
-  touch-action: pinch-zoom;
+  touch-action: pan-y pinch-zoom;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;

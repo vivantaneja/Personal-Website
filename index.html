@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en-IE">
+<html lang="en-IE" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -23,20 +23,19 @@
   <meta name="twitter:description" content="I’m a student in Dublin fascinated by computational biology and AI. I’m currently working on GeneDial.">
   <meta name="twitter:image" content="https://vivantaneja.com/preview.png">
   <meta name="twitter:image:alt" content="Vivan Taneja’s name beside a cobalt drawing of a DNA double helix.">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 28C-1 6 33 26 28 4M4 28C26 33 6-1 28 4' fill='none' stroke='%231542fd' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
   <script>
-    (() => {
-      let theme;
-      try { theme = localStorage.getItem('theme'); } catch {}
-      if (theme !== 'light' && theme !== 'dark') {
-        theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    try {
+      if (localStorage.getItem('theme') === 'dark') {
+        document.documentElement.dataset.theme = 'dark';
       }
-      document.documentElement.dataset.theme = theme;
-    })();
+    } catch {}
   </script>
-  <link rel="stylesheet" href="styles.css?v=16">
+  <link rel="stylesheet" href="styles.css?v=30">
   <script defer src="script.js?v=14"></script>
-  <script defer src="helix.js?v=3"></script>
+  <script defer src="helix.js?v=7"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -60,36 +59,37 @@
         <p>I’m a 16-year-old student at The Institute of Education in Dublin.</p>
         <p>I’m fascinated by computational biology and AI. Right now, I’m working on <strong>GeneDial</strong>, a model to predict how much CRISPRi will reduce a gene’s activity.</p>
         <ul class="socials" role="list" aria-label="Contact and profiles">
-          <li><a href="mailto:vivan@vivantaneja.com" title="vivan@vivantaneja.com">Email <svg class="arrow" aria-hidden="true"><use href="#out"/></svg></a></li>
-          <li><a href="https://github.com/vivantaneja" target="_blank" rel="noopener noreferrer">GitHub <svg class="arrow" aria-hidden="true"><use href="#out"/></svg></a></li>
-          <li><a href="https://www.linkedin.com/in/vivantaneja/" target="_blank" rel="noopener noreferrer">LinkedIn <svg class="arrow" aria-hidden="true"><use href="#out"/></svg></a></li>
-          <li><a href="https://x.com/VivanTaneja" target="_blank" rel="noopener noreferrer">X <svg class="arrow" aria-hidden="true"><use href="#out"/></svg></a></li>
+          <li>
+            <a href="mailto:vivan@vivantaneja.com" aria-label="Email" title="vivan@vivantaneja.com">
+              <svg class="icon-email" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.75" y="4.25" width="20.5" height="15.5" rx="2.5"/><path d="m2.5 6 8.3 6.3a2 2 0 0 0 2.4 0L21.5 6"/></svg>
+            </a>
+          </li>
+          <!-- Brand marks from Simple Icons 13.21.0 (CC0). -->
+          <li>
+            <a href="https://github.com/vivantaneja" aria-label="GitHub" title="GitHub" target="_blank" rel="noopener noreferrer">
+              <svg class="icon-github" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+            </a>
+          </li>
+          <li>
+            <a href="https://www.linkedin.com/in/vivantaneja/" aria-label="LinkedIn" title="LinkedIn" target="_blank" rel="noopener noreferrer">
+              <svg class="icon-linkedin" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+            </a>
+          </li>
+          <li>
+            <a href="https://x.com/VivanTaneja" aria-label="X" title="X" target="_blank" rel="noopener noreferrer">
+              <svg class="icon-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>
+            </a>
+          </li>
         </ul>
       </div>
 
       <figure class="specimen" hidden>
         <div class="plot graph">
-          <canvas width="760" height="560" tabindex="0" role="img" title="Drag to turn or tilt the helix"
-            aria-label="Wireframe DNA double helix with a backbone and base pair labelled"
+          <canvas width="760" height="560" tabindex="0" role="button" title="Drag sideways to spin. Tap to pause or resume."
+            aria-label="Pause DNA helix"
             aria-describedby="helix-help"></canvas>
-          <svg class="labels" viewBox="0 0 760 560" aria-hidden="true">
-            <g>
-              <text x="130" y="115" text-anchor="end">Backbone</text>
-              <path id="backbone"/>
-              <circle r="4"/>
-            </g>
-            <g>
-              <text x="628" y="445">Base pair</text>
-              <path id="pair"/>
-              <circle r="4"/>
-            </g>
-          </svg>
         </div>
-        <button type="button" class="micro" id="reset" aria-label="Reset helix">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v5h5M3 8a7 7 0 1 1 1.2 6.4"/></svg>
-          Reset
-        </button>
-        <span id="helix-help" hidden>Drag sideways to turn, or up and down to tilt. Use the arrow keys to adjust, Space to turn and Home to reset.</span>
+        <span id="helix-help" hidden>A wireframe DNA double helix. Drag sideways or use the left and right arrow keys to spin. Press Home to reset.</span>
       </figure>
     </section>
 
@@ -116,15 +116,16 @@
         <h2 id="highlights-heading">Highlights</h2>
         <ul role="list">
           <li>
-            <h3><a href="https://www.yste.ie/" target="_blank" rel="noopener noreferrer">YSTE ’27 <svg class="arrow" aria-hidden="true"><use href="#out"/></svg></a></h3>
-            <p>GeneDial, my project on predicting gene silencing.</p>
+            <h3><a href="https://www.stripeyste.com/qualified-projects?q=GeneDial" title="Stripe Young Scientist &amp; Technology Exhibition" target="_blank" rel="noopener noreferrer">Stripe YSTE ’27 <svg class="arrow" aria-hidden="true"><use href="#out"/></svg></a></h3>
+            <p>Qualified with GeneDial, one of around 500 projects selected for the finals of Ireland’s largest school science fair.</p>
           </li>
           <li>
             <h3><a href="https://bpfi.ie/moneyquiz/" target="_blank" rel="noopener noreferrer">European Money Quiz ’26 <svg class="arrow" aria-hidden="true"><use href="#out"/></svg></a></h3>
-            <p>I won the Irish final and represented Ireland in Brussels.</p>
+            <p>Represented Ireland as one of 60 finalists in Europe’s largest financial literacy competition.</p>
           </li>
           <li>
-            <h3>YC Startup School Europe</h3>
+            <h3><a href="https://events.ycombinator.com/startup-school-europe-2027" target="_blank" rel="noopener noreferrer">YC Startup School Europe <svg class="arrow" aria-hidden="true"><use href="#out"/></svg></a></h3>
+            <p>Selected to attend Y&nbsp;Combinator’s founder summit in London, featuring Paul&nbsp;Graham and YC CEO Garry&nbsp;Tan.</p>
           </li>
         </ul>
       </section>

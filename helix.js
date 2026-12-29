@@ -4,39 +4,35 @@
   const canvas = document.querySelector('.plot canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
-  const reset = document.getElementById('reset');
   const root = document.documentElement;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const tau = Math.PI * 2;
+  const idleSpeed = tau / 28;
+  const coastTime = .52; // time constant for the glide, in seconds
+  const accents = [.09, .16, .84, .91];
+  const hatching = [.32];
   const radius = 108;
   const pitch = 487;
   const length = 640;
-  const home = { phase: 1.43, tilt: -0.28 };
+  const homePhase = 1.43;
+  // Keep the viewing angle fixed. Only the rotation around the long axis changes.
+  const tilt = -0.28;
   const clamp = (x, min, max) => Math.min(max, Math.max(min, x));
-  const limitTilt = angle => clamp(angle, -.94, .68);
   const angleOnPage = -0.49;
   const { cos, sin } = Math;
-  const labels = document.querySelector('.labels');
-  let { phase, tilt } = home;
+  let phase = homePhase;
   let frame, drag, turn;
-  let spinning = false;
-  let speed = 0;
+  let reducedMotion = motion.matches;
+  let direction = 1;
+  let paused = false;
+  let speed = reducedMotion ? 0 : idleSpeed;
   let visible = true;
   let lastTime = 0;
   let steps = 12;
+  let slowFrames = 0;
 
   function project(x, y, z) {
     return [x * cos(tilt) + z * sin(tilt), y, z * cos(tilt) - x * sin(tilt)];
-  }
-
-  function label(id, start, [x, y]) {
-    const path = document.getElementById(id);
-    const dot = path.nextElementSibling;
-    const px = 380 + x * cos(angleOnPage) - y * sin(angleOnPage);
-    const py = 280 + x * sin(angleOnPage) + y * cos(angleOnPage);
-    path.setAttribute('d', start + 'L' + px + ' ' + py);
-    dot.setAttribute('cx', px);
-    dot.setAttribute('cy', py);
   }
 
   function draw() {
@@ -116,22 +112,6 @@
       }
     }
 
-    if (!labels.classList.contains('turning')) {
-      // Leaders point at the nearest crest and an exposed rung as the model turns.
-      const spacing = length / pairs;
-      const crest = phase * pitch / tau;
-      const near = (x, period, target) => x + period * Math.round((target - x) / period);
-      const top = near(crest, pitch / 2, -125);
-      const base = spacing * Math.round(near(crest, pitch / 2, 118) / spacing);
-      const direction = phase - tau * base / pitch;
-      const offset = 42 * Math.sign(cos(direction));
-      label('backbone', 'M143 110H165', project(top, -radius, 0));
-      label('pair', 'M615 440H582', project(base, offset * cos(direction), offset * sin(direction)));
-    }
-
-    function between(a, b, t) {
-      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-    }
     faces.sort((a, b) => a.depth - b.depth);
     for (const { a, b, c, d, shade, seam, accent } of faces) {
       ctx.beginPath();
@@ -157,8 +137,10 @@
       ctx.stroke();
 
       ctx.beginPath();
-      for (const t of accent ? [.09, .16, .84, .91] : [.32]) {
-        segment(between(a, d, t), between(b, c, t));
+      // Plot hatch lines directly to avoid allocating thousands of points per frame.
+      for (const t of accent ? accents : hatching) {
+        ctx.moveTo(a[0] + (d[0] - a[0]) * t, a[1] + (d[1] - a[1]) * t);
+        ctx.lineTo(b[0] + (c[0] - b[0]) * t, b[1] + (c[1] - b[1]) * t);
       }
       ctx.lineWidth = accent ? .58 : .6;
       ctx.globalAlpha = accent ? .85 : .75;
@@ -175,130 +157,163 @@
     requestDraw();
   }
 
-  // All interactions share one clock. Idle, hidden and offscreen figures do no work.
+  function targetSpeed() {
+    return paused || reducedMotion ? 0 : direction * idleSpeed;
+  }
+
+  function updateAction() {
+    const action = reducedMotion ? 'Turn' : paused ? 'Resume' : 'Pause';
+    canvas.setAttribute('aria-label', action + ' DNA helix');
+    canvas.title = 'Drag sideways to spin. Tap to ' + action.toLowerCase() + '.';
+  }
+
+  // One clock for direct manipulation, coast, idle rotation and theme changes.
   function requestDraw() {
     if (!frame && visible && !document.hidden) frame = requestAnimationFrame(tick);
   }
 
   function tick(now) {
     frame = null;
-    const dt = lastTime ? clamp((now - lastTime) / 1000, 0, .05) : 0;
+    // A mobile preference change can reach the renderer before its change event.
+    if (reducedMotion !== motion.matches) {
+      reducedMotion = motion.matches;
+      speed = 0;
+      turn = null;
+      updateAction();
+    }
+    const target = targetSpeed();
+    const fading = root.classList.contains('switching');
+    const idle = !turn && !drag && !fading && speed === target && target !== 0;
+    const elapsed = lastTime ? now - lastTime : 0;
+    // Half-rate on 60 Hz displays for the slow turn. Gestures get every frame.
+    if (idle && lastTime && elapsed < 28) return requestDraw();
+    const dt = clamp(elapsed / 1000, 0, .065);
     lastTime = now;
 
     if (turn) {
       const t = clamp((now - turn.start) / turn.duration, 0, 1);
       const remaining = (1 - t) ** 3;
       phase = turn.phase - turn.delta * remaining;
-      tilt = turn.tilt - turn.slope * remaining;
       if (t === 1) turn = null;
-    } else if (spinning) {
-      phase = (phase + dt * .95) % tau;
-    } else if (speed) {
-      const decay = Math.exp(-3.9 * dt);
-      phase += speed * (1 - decay) / 3.9;
-      speed *= decay;
-      if (Math.abs(speed) < .055) speed = 0;
+    } else if (!drag && !reducedMotion) {
+      // Integrate the decaying difference from the target speed, so a flick
+      // travels the same distance at different display refresh rates.
+      const extra = speed - target;
+      const decay = Math.exp(-dt / coastTime);
+      phase = (phase + target * dt + extra * coastTime * (1 - decay)) % tau;
+      speed = Math.abs(extra) < .015 ? target : target + extra * decay;
     }
 
-    const moving = !!(turn || spinning || speed || drag?.moved);
-    labels.classList.toggle('turning', moving && !motion.matches);
-    const fading = root.classList.contains('switching');
-    // Reduce subdivisions on slower displays and restore all detail at rest.
-    if (!moving && !fading) steps = 12;
-    else if (dt > .028) steps = Math.max(5, steps - 2);
+    const busy = turn || drag?.moved || Math.abs(speed) > idleSpeed + .32;
+    // Keep an occasional dropped frame from changing the detail of the drawing.
+    if (!drag && elapsed > 41) {
+      if (++slowFrames === 3) {
+        steps = Math.max(5, steps - 2);
+        slowFrames = 0;
+      }
+    } else slowFrames = 0;
+    if (!busy && !target && !fading) steps = 12;
     draw();
-    if (turn || spinning || speed || fading) requestDraw();
-    else if (!drag) lastTime = 0;
+    if (fading || (!reducedMotion && !drag && (turn || speed || target))) requestDraw();
+    else lastTime = 0;
   }
 
-  function stop() {
-    spinning = false;
+  function interrupt() {
     turn = null;
     speed = 0;
     drag = null;
+    lastTime = 0;
     requestDraw();
   }
 
-  function moveTo(target, angle, duration = 420) {
-    stop();
-    if (motion.matches) {
+  function moveTo(target, duration = 230) {
+    interrupt();
+    if (reducedMotion) {
       phase = target;
-      tilt = angle;
     } else {
-      turn = { phase: target, tilt: angle, start: performance.now(), duration,
-        delta: target - phase, slope: angle - tilt };
+      turn = { phase: target, delta: target - phase, start: performance.now(), duration };
     }
   }
 
   function resetView() {
     // Take the short way home even after repeated full revolutions.
-    phase = home.phase + Math.atan2(sin(phase - home.phase), cos(phase - home.phase));
-    moveTo(home.phase, home.tilt, 560);
+    direction = 1;
+    phase = homePhase + Math.atan2(sin(phase - homePhase), cos(phase - homePhase));
+    moveTo(homePhase, 560);
   }
 
   function playPause() {
-    if (motion.matches) return moveTo(phase + tau / 6, tilt);
-    const play = !spinning && !speed;
-    stop();
-    spinning = play;
+    if (reducedMotion) return moveTo(phase + tau / 6);
+    interrupt();
+    paused = !paused;
+    updateAction();
   }
 
-  reset.addEventListener('click', resetView);
   canvas.addEventListener('keydown', event => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const step = event.shiftKey ? tau / 6 : tau / 24;
     const target = turn?.phase ?? phase;
-    const angle = turn?.tilt ?? tilt;
     switch (event.key) {
-      case 'ArrowRight': moveTo(target + step, angle, 230); break;
-      case 'ArrowLeft': moveTo(target - step, angle, 230); break;
-      case 'ArrowUp': moveTo(target, limitTilt(angle - .1), 230); break;
-      case 'ArrowDown': moveTo(target, limitTilt(angle + .1), 230); break;
+      case 'ArrowRight': moveTo(target + step); break;
+      case 'ArrowLeft': moveTo(target - step); break;
       case 'Home': resetView(); break;
+      case 'Enter':
       case ' ': if (!event.repeat) playPause(); break;
       default: return;
     }
     event.preventDefault();
   });
+  // Assistive technology can activate the canvas without any pointer events.
+  canvas.addEventListener('click', event => {
+    if (event.detail === 0) playPause();
+  });
 
   canvas.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0) return;
-    const resting = !(spinning || speed || turn);
-    stop();
+    interrupt();
     canvas.setPointerCapture(event.pointerId);
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY,
-      phase, tilt, last: event.timeStamp, velocity: 0, moved: false, resting };
+      width: canvas.clientWidth, phase,
+      start: event.timeStamp, last: event.timeStamp, velocity: 0, moved: false };
   });
 
   canvas.addEventListener('pointermove', event => {
     if (event.pointerId !== drag?.id) return;
     const dx = event.clientX - drag.x;
     const dy = event.clientY - drag.y;
-    if (!drag.moved && Math.hypot(dx, dy) < 3) return;
-    const next = drag.phase + tau * dx / canvas.clientWidth;
+    if (!drag.moved && Math.hypot(dx, dy) < (event.pointerType === 'touch' ? 6 : 3)) return;
+    const next = drag.phase + tau * dx / drag.width;
     const elapsed = Math.max(1, event.timeStamp - drag.last);
-    const velocity = clamp((next - phase) * 1000 / elapsed, -9, 9);
-    drag.velocity += (velocity - drag.velocity) * (1 - Math.exp(-elapsed / 30));
+    const velocity = clamp((next - phase) * 1000 / elapsed, -10, 10);
+    // Average recent movement, giving the most weight to the last 40 ms.
+    drag.velocity += (velocity - drag.velocity) * (1 - Math.exp(-elapsed / 40));
     drag.last = event.timeStamp;
     drag.moved = true;
     phase = next;
-    tilt = limitTilt(drag.tilt + 2.2 * dy / canvas.clientHeight);
     requestDraw();
   });
 
   canvas.addEventListener('pointerup', event => {
     if (event.pointerId !== drag?.id) return;
-    const { moved, resting, last, velocity } = drag;
+    const { moved, start, last, velocity } = drag;
     drag = null;
-    if (!moved && resting) return moveTo(phase + tau / 6, tilt);
-    if (!motion.matches && moved && event.timeStamp - last < 90 && Math.abs(velocity) > .35) {
-      speed = velocity;
+    if (!moved && event.timeStamp - start < 300) return playPause();
+    // Holding still before release should never replay a stale flick.
+    if (moved && !reducedMotion) {
+      const still = Math.max(0, event.timeStamp - last - 24);
+      speed = velocity * Math.exp(-still / 40);
+      if (Math.abs(speed) > idleSpeed) direction = Math.sign(speed);
     }
+    lastTime = event.timeStamp;
     requestDraw();
   });
-  canvas.addEventListener('lostpointercapture', event => {
-    if (event.pointerId === drag?.id) stop();
-  });
+
+  // Release the drag when the browser takes over for pinch zoom.
+  function cancelDrag(event) {
+    if (event.pointerId === drag?.id) interrupt();
+  }
+  canvas.addEventListener('pointercancel', cancelDrag);
+  canvas.addEventListener('lostpointercapture', cancelDrag);
 
   function resume() {
     lastTime = 0;
@@ -306,6 +321,8 @@
     else {
       cancelAnimationFrame(frame);
       frame = null;
+      drag = null;
+      speed = targetSpeed();
     }
   }
   document.addEventListener('visibilitychange', resume);
@@ -317,7 +334,8 @@
   new MutationObserver(requestDraw).observe(root, {
     attributes: true, attributeFilter: ['class', 'data-theme']
   });
-  motion.addEventListener('change', stop);
+  motion.addEventListener('change', requestDraw);
+  updateAction();
   canvas.closest('figure').hidden = false;
   fit();
 })();

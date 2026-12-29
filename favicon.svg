@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <title>DNA double helix</title>
+  <style>
+    svg { color: #1542fd }
+    @media (prefers-color-scheme: dark) { svg { color: #7ca4fe } }
+  </style>
+  <g transform="rotate(-45 16 16)" fill="none" stroke="currentColor">
+    <path d="M4 10v12m9.5-12v12m5-12v12M28 10v12" stroke-width="2.1" opacity=".8"/>
+    <g stroke-width="3.3" stroke-linecap="round">
+      <path d="M2 22.4C8.5 22.4 8.5 9.6 16 9.6S23.5 22.4 30 22.4" opacity=".88"/>
+      <path d="M2 9.6C8.5 9.6 8.5 22.4 16 22.4S23.5 9.6 30 9.6"/>
+    </g>
+  </g>
+</svg>

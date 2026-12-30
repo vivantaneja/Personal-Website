@@ -200,6 +200,15 @@ h3 a { min-height: 1.5rem; }
 h3 .arrow { width: .74em; height: .74em; }
 .index p { color: var(--muted); margin-top: .125rem; }
 #highlights p { text-wrap: balance; }
+.more-projects {
+  justify-self: start;
+  margin-top: .375rem;
+  min-height: 1.5rem;
+  color: var(--muted);
+  font-size: .875rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
 @media (hover: hover) {
   a:hover, #theme-toggle:hover { color: var(--action); }
   a:hover .arrow { transform: translate(2px,-2px); }
@@ -209,6 +218,7 @@ h3 .arrow { width: .74em; height: .74em; }
 @media (min-width: 41rem) {
   @supports (grid-template-rows: subgrid) {
     .index section { display: grid; grid-row: 1 / span 4; grid-template-rows: subgrid; }
+    #projects { grid-row-end: span 5; }
     .index ul { grid-row: span 3; grid-template-rows: subgrid; }
   }
 }

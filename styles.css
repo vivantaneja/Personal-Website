@@ -291,6 +291,10 @@ h3 .arrow { width: .74em; height: .74em; }
   }
   h2 { font-size: 1.125rem; margin-bottom: max(.625rem, var(--item-gap)); }
 }
+@media (max-width: 40.99rem) and (orientation: portrait) {
+  .intro { grid-template-columns: minmax(0, 1fr); }
+  .specimen { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }

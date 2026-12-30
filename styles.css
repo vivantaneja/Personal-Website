@@ -292,8 +292,16 @@ h3 .arrow { width: .74em; height: .74em; }
   h2 { font-size: 1.125rem; margin-bottom: max(.625rem, var(--item-gap)); }
 }
 @media (max-width: 40.99rem) and (orientation: portrait) {
-  .intro { grid-template-columns: minmax(0, 1fr); }
+  .intro { grid-template-columns: minmax(0, 1fr) auto; }
   .specimen { display: none; }
+  .actions { display: contents; }
+  #theme-toggle {
+    grid-area: 1 / 2;
+    justify-self: end;
+    margin-block-start: -.5rem;
+  }
+  .bio p:first-of-type, .socials { grid-column: 1 / -1; }
+  .socials { margin-top: .375rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }

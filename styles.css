@@ -2,7 +2,7 @@
 @property --paper { syntax: "<color>"; inherits: true; initial-value: #fbfcfd; }
 @property --night { syntax: "<number>"; inherits: true; initial-value: 0; }
 @property --blue { syntax: "<color>"; inherits: true; initial-value: #1542fd; }
-@property --dots { syntax: "<color>"; inherits: true; initial-value: #10235625; }
+@property --plot-border { syntax: "<color>"; inherits: true; initial-value: #10235625; }
 
 :root {
   color-scheme: light;
@@ -18,7 +18,7 @@
   --boost: 0%;
   --blue: #1542fd;
   --register: #8c919b;
-  --dots: #10235625;
+  --plot-border: #10235625;
   --sans: system-ui, sans-serif;
   --theme-time: .5s;
   --theme-ease: cubic-bezier(.46, 0, .54, 1);
@@ -33,13 +33,13 @@
   --ink: var(--ink-dark);
   --muted: var(--muted-dark);
   --blue: #7ca4fe;
-  --dots: #a8c4fe35;
+  --plot-border: #a8c4fe35;
 }
 /* At 57.2% of this paper blend, black and white have equal contrast.
    Ease secondary text and controls toward the more legible ink on either side. */
 @supports (opacity: round(nearest, .5, 1)) {
   :root.switching {
-    transition-property: --paper, --blue, --dots, --night;
+    transition-property: --paper, --blue, --plot-border, --night;
     transition-duration: var(--theme-time);
     transition-timing-function: var(--theme-ease);
     --polarity: calc(100% * round(nearest, var(--night) - .072, 1));
@@ -168,11 +168,7 @@ strong { font-weight: 550; }
 .socials .icon-x { width: 1.1875rem; height: 1.1875rem; }
 
 /* Interactive illustration */
-.graph {
-  background-image: radial-gradient(circle, var(--dots) .64px, transparent .85px);
-  background-size: 5px 5px;
-  color: var(--blue);
-}
+.graph { color: var(--blue); }
 .plot { aspect-ratio: 760 / 560; }
 .plot canvas {
   display: block;
@@ -252,11 +248,9 @@ h3 .arrow { width: .74em; height: .74em; }
   .plot {
     height: 100%;
     aspect-ratio: auto;
-    border: 1px solid var(--dots);
+    border: 1px solid var(--plot-border);
     border-radius: .75rem;
     padding: calc(.25rem - 1px);
-    background-position: center;
-    background-clip: padding-box;
   }
   .plot canvas {
     object-fit: contain;
